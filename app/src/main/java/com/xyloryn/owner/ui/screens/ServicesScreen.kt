@@ -182,8 +182,6 @@ fun ServicesScreen(
                         subtitle = stringResource(R.string.service_manual_sub)
                     )
                 }
-            }
-
 
                 item {
                     Column(
@@ -202,7 +200,7 @@ fun ServicesScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(palette.elevated)
+                                    .background(palette.background)
                                     .border(1.dp, if (booked) EmeraldOptimal else palette.border, RoundedCornerShape(16.dp))
                                     .padding(14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -226,6 +224,8 @@ fun ServicesScreen(
                         }
                     }
                 }
+
+            }
 
             ServicesSubTab.OTA -> {
                 item {

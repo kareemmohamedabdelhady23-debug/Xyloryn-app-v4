@@ -226,8 +226,6 @@ fun ControlsScreen(
                         }
                     }
                 }
-            }
-
 
                 // V4 Experience Templates
                 item {
@@ -248,7 +246,7 @@ fun ControlsScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(14.dp))
-                                        .background(if (active) palette.accent else palette.elevated)
+                                        .background(if (active) palette.accent else palette.background)
                                         .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
                                         .clickable { onApplyCarTemplate(tpl) }
                                         .padding(horizontal = 14.dp, vertical = 10.dp)
@@ -278,7 +276,7 @@ fun ControlsScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
-                                        .background(if (active) palette.accent else palette.elevated)
+                                        .background(if (active) palette.accent else palette.background)
                                         .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(50))
                                         .clickable { onSelectWingAngle(angle) }
                                         .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -296,7 +294,7 @@ fun ControlsScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(14.dp))
-                                        .background(if (active) palette.accent else palette.elevated)
+                                        .background(if (active) palette.accent else palette.background)
                                         .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
                                         .clickable { onSelectExhaustMode(mode) }
                                         .padding(vertical = 10.dp),
@@ -343,6 +341,8 @@ fun ControlsScreen(
                         }
                     }
                 }
+
+            }
 
             ControlsSubTab.CLIMATE -> {
                 // Cabin Temp & Crimson Ambient Glow

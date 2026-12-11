@@ -686,7 +686,7 @@ private fun TrackAeroTelemetryCard(
                 Column(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
-                        .background(if (active) palette.accent.copy(alpha = 0.22f) else palette.elevated)
+                        .background(if (active) palette.accent.copy(alpha = 0.22f) else palette.background)
                         .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
                         .clickable { onSelectTrackPreset(preset.id) }
                         .padding(horizontal = 14.dp, vertical = 10.dp)
@@ -764,7 +764,7 @@ private fun TrackMetricChip(label: String, value: String, modifier: Modifier = M
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(palette.elevated)
+            .background(palette.background)
             .border(1.dp, palette.border, RoundedCornerShape(14.dp))
             .padding(10.dp)
     ) {
