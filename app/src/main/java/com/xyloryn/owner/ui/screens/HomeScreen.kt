@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.sp
 import com.xyloryn.owner.R
 import com.xyloryn.owner.model.AlertSeverity
 import com.xyloryn.owner.model.AppLanguage
+import com.xyloryn.owner.model.LightingEnvironment
+import com.xyloryn.owner.model.PresentationMode
 import com.xyloryn.owner.model.OwnerUiState
 import com.xyloryn.owner.model.QuickActionType
 import com.xyloryn.owner.model.VehicleAlert
@@ -83,6 +85,8 @@ fun HomeScreen(
     onOpenMaintenance: () -> Unit,
     onOpenProfile: () -> Unit,
     onToggleLanguage: () -> Unit,
+    onSelectPresentationMode: (PresentationMode) -> Unit,
+    onSelectLightingEnvironment: (LightingEnvironment) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalXylorynPalette.current
@@ -113,8 +117,50 @@ fun HomeScreen(
                 healthPercent = uiState.vehicleStatus.healthPercent,
                 lightsActive = uiState.vehicleStatus.lightsActive,
                 beaconActive = uiState.vehicleStatus.beaconActive,
+                lightingState = uiState.lightingState,
+                engineState = uiState.vehicleStatus.engineState,
                 onOpenGarage = onOpenGarage
             )
+        }
+
+
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(PresentationMode.entries) { mode ->
+                    val active = mode == uiState.lightingState.presentationMode
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (active) palette.accent else palette.surface)
+                            .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(50))
+                            .clickable { onSelectPresentationMode(mode) }
+                            .padding(horizontal = 14.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = stringResource(mode.labelRes),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TitaniumWhite
+                        )
+                    }
+                }
+                items(LightingEnvironment.entries) { env ->
+                    val active = env == uiState.lightingState.environment
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (active) GunmetalGraphite else palette.surface)
+                            .border(1.dp, if (active) TitaniumSilver else palette.border, RoundedCornerShape(50))
+                            .clickable { onSelectLightingEnvironment(env) }
+                            .padding(horizontal = 14.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = stringResource(env.labelRes),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TitaniumWhite
+                        )
+                    }
+                }
+            }
         }
 
         // V3 Engine Start Experience (3-Rotor Wankel Rotary Simulation)

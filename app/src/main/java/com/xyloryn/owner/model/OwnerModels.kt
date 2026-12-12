@@ -33,6 +33,7 @@ enum class ControlsSubTab(@StringRes val labelRes: Int) {
     REMOTE(R.string.tab_remote),
     CLIMATE(R.string.tab_climate),
     SECURITY(R.string.tab_security),
+    LIGHTING(R.string.tab_lighting),
     MEDIA(R.string.tab_media)
 }
 
@@ -224,6 +225,54 @@ data class TrackTelemetryState(
     val lateralG: Double = 0.0
 )
 
+
+enum class LightingColorOption(@StringRes val labelRes: Int, val colorHex: Long) {
+    BLOOD_RED(R.string.light_color_blood_red, 0xFFA00018),
+    TITANIUM_WHITE(R.string.light_color_titanium, 0xFFECEFF2),
+    CRIMSON_AMBER(R.string.light_color_amber, 0xFFE04819),
+    ICE_SILVER(R.string.light_color_ice, 0xFFB8D4E8)
+}
+
+enum class LightingEnvironment(@StringRes val labelRes: Int) {
+    NIGHT(R.string.env_night),
+    DAY(R.string.env_day)
+}
+
+enum class PresentationMode(@StringRes val labelRes: Int) {
+    CINEMATIC(R.string.pres_cinematic),
+    PERFORMANCE(R.string.pres_performance),
+    SHOWROOM(R.string.pres_showroom)
+}
+
+enum class LightingPreset(
+    @StringRes val labelRes: Int,
+    val frontHeadlights: Boolean,
+    val rearLights: Boolean,
+    val rearBeam: Boolean,
+    val ambient: Boolean,
+    val intensity: Float,
+    val color: LightingColorOption,
+    val environment: LightingEnvironment,
+    val presentation: PresentationMode
+) {
+    CINEMATIC_NOCTURNE(R.string.preset_nocturne, true, true, true, true, 0.85f, LightingColorOption.BLOOD_RED, LightingEnvironment.NIGHT, PresentationMode.CINEMATIC),
+    PERFORMANCE_TRACK(R.string.preset_perf, true, true, true, true, 1.0f, LightingColorOption.BLOOD_RED, LightingEnvironment.NIGHT, PresentationMode.PERFORMANCE),
+    SHOWROOM_TITANIUM(R.string.preset_showroom, true, true, false, true, 0.78f, LightingColorOption.TITANIUM_WHITE, LightingEnvironment.DAY, PresentationMode.SHOWROOM),
+    STEALTH_STANDBY(R.string.preset_stealth, false, false, false, true, 0.35f, LightingColorOption.BLOOD_RED, LightingEnvironment.NIGHT, PresentationMode.CINEMATIC)
+}
+
+data class LightingState(
+    val frontHeadlightsOn: Boolean = true,
+    val rearLightsOn: Boolean = true,
+    val rearBeamOn: Boolean = true,
+    val ambientLightingOn: Boolean = true,
+    val intensity: Float = 0.85f,
+    val colorOption: LightingColorOption = LightingColorOption.BLOOD_RED,
+    val environment: LightingEnvironment = LightingEnvironment.NIGHT,
+    val presentationMode: PresentationMode = PresentationMode.CINEMATIC,
+    val selectedPreset: LightingPreset? = LightingPreset.CINEMATIC_NOCTURNE
+)
+
 data class OwnerUiState(
     val showSplash: Boolean = true,
     val biometricState: BiometricGateState = BiometricGateState.LOCKED,
@@ -306,5 +355,6 @@ data class OwnerUiState(
         ServiceTemplate("track_prep", R.string.service_tpl_track, R.string.service_tpl_track_sub),
         ServiceTemplate("ceramic", R.string.service_tpl_ceramic, R.string.service_tpl_ceramic_sub)
     ),
-    val bookedServiceTemplateId: String? = null
+    val bookedServiceTemplateId: String? = null,
+    val lightingState: LightingState = LightingState()
 )

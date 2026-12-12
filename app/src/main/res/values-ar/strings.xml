@@ -280,5 +280,33 @@
     <string name="service_tpl_ceramic_sub">حماية PPF ومعايرة الجناح النشط • 3 ساعات</string>
     <string name="service_tpl_book">حجز القالب</string>
     <string name="demo_action_applied">تم تطبيق القالب (تجريبي)</string>
+<!-- Ultimate Cinematic & Lighting Update -->
+    <string name="splash_skip">تخطي</string>
+    <string name="tab_lighting">الإضاءة</string>
+    <string name="lighting_demo_banner">تأثيرات إضاءة محاكاة (تجريبي) — معاينة استوديو بصرية فقط ولا تتحكم في أجهزة السيارة الفعلية.</string>
+    <string name="lighting_front_headlights">المصابيح الأمامية</string>
+    <string name="lighting_rear_lights">المصابيح الخلفية</string>
+    <string name="lighting_rear_beam">شعاع الإضاءة الخلفي الأحمر</string>
+    <string name="lighting_ambient">الإضاءة المحيطية</string>
+    <string name="lighting_intensity">شدة الإضاءة</string>
+    <string name="lighting_color_title">لون الإضاءة</string>
+    <string name="light_color_blood_red">أحمر دموي</string>
+    <string name="light_color_titanium">تيتانيوم</string>
+    <string name="light_color_amber">عنبر قرمزي</string>
+    <string name="light_color_ice">فضي جليدي</string>
+    <string name="env_title">البيئة</string>
+    <string name="env_night">ليل</string>
+    <string name="env_day">نهار</string>
+    <string name="pres_mode_title">وضع العرض</string>
+    <string name="pres_cinematic">سينمائي</string>
+    <string name="pres_performance">أداء عالي</string>
+    <string name="pres_showroom">صالة عرض</string>
+    <string name="lighting_presets_title">إعدادات الإضاءة المسبقة (تجريبي)</string>
+    <string name="preset_nocturne">ليلي سينمائي</string>
+    <string name="preset_perf">حلبة الأداء</string>
+    <string name="preset_showroom">صالة تيتانيوم</string>
+    <string name="preset_stealth">استعداد خفي</string>
+    <string name="engine_pulse_active">نبض المحرك متزامن (تجريبي)</string>
 </resources>
+
 

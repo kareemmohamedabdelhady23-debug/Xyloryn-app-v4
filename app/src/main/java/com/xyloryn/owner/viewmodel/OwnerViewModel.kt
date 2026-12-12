@@ -10,6 +10,10 @@ import com.xyloryn.owner.model.ActionConfirmation
 import com.xyloryn.owner.model.ActiveWingAngle
 import com.xyloryn.owner.model.CarExperienceTemplate
 import com.xyloryn.owner.model.ExhaustValveMode
+import com.xyloryn.owner.model.LightingColorOption
+import com.xyloryn.owner.model.LightingEnvironment
+import com.xyloryn.owner.model.LightingPreset
+import com.xyloryn.owner.model.PresentationMode
 import com.xyloryn.owner.model.AlertSeverity
 import com.xyloryn.owner.model.AppLanguage
 import com.xyloryn.owner.model.BiometricGateState
@@ -490,5 +494,75 @@ class OwnerViewModel(
 
     fun bookServiceTemplate(templateId: String) {
         _uiState.update { it.copy(bookedServiceTemplateId = templateId, conciergeRequested = true) }
+    }
+
+    fun setFrontHeadlights(enabled: Boolean) {
+        _uiState.update { state ->
+            state.copy(
+                lightingState = state.lightingState.copy(frontHeadlightsOn = enabled, selectedPreset = null),
+                vehicleStatus = state.vehicleStatus.copy(lightsActive = enabled)
+            )
+        }
+    }
+
+    fun setRearLights(enabled: Boolean) {
+        _uiState.update { state ->
+            state.copy(lightingState = state.lightingState.copy(rearLightsOn = enabled, selectedPreset = null))
+        }
+    }
+
+    fun setRearBeam(enabled: Boolean) {
+        _uiState.update { state ->
+            state.copy(lightingState = state.lightingState.copy(rearBeamOn = enabled, selectedPreset = null))
+        }
+    }
+
+    fun setAmbientLighting(enabled: Boolean) {
+        _uiState.update { state ->
+            state.copy(lightingState = state.lightingState.copy(ambientLightingOn = enabled, selectedPreset = null))
+        }
+    }
+
+    fun setLightingIntensity(intensity: Float) {
+        _uiState.update { state ->
+            state.copy(lightingState = state.lightingState.copy(intensity = intensity.coerceIn(0f, 1f), selectedPreset = null))
+        }
+    }
+
+    fun setLightingColor(color: LightingColorOption) {
+        _uiState.update { state ->
+            state.copy(lightingState = state.lightingState.copy(colorOption = color, selectedPreset = null))
+        }
+    }
+
+    fun setLightingEnvironment(env: LightingEnvironment) {
+        _uiState.update { state ->
+            state.copy(lightingState = state.lightingState.copy(environment = env, selectedPreset = null))
+        }
+    }
+
+    fun setPresentationMode(mode: PresentationMode) {
+        _uiState.update { state ->
+            state.copy(lightingState = state.lightingState.copy(presentationMode = mode, selectedPreset = null))
+        }
+    }
+
+    fun applyLightingPreset(preset: LightingPreset) {
+        _uiState.update { state ->
+            state.copy(
+                lightingState = state.lightingState.copy(
+                    frontHeadlightsOn = preset.frontHeadlights,
+                    rearLightsOn = preset.rearLights,
+                    rearBeamOn = preset.rearBeam,
+                    ambientLightingOn = preset.ambient,
+                    intensity = preset.intensity,
+                    colorOption = preset.color,
+                    environment = preset.environment,
+                    presentationMode = preset.presentation,
+                    selectedPreset = preset
+                ),
+                vehicleStatus = state.vehicleStatus.copy(lightsActive = preset.frontHeadlights)
+            )
+        }
     }
 }

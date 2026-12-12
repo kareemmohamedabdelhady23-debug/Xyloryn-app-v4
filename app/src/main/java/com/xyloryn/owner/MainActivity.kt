@@ -162,7 +162,9 @@ private fun MainOwnerShell(
                             AppLanguage.ENGLISH
                         }
                         onSelectLanguage(next)
-                    }
+                    },
+                    onSelectPresentationMode = viewModel::setPresentationMode,
+                    onSelectLightingEnvironment = viewModel::setLightingEnvironment
                 )
 
                 OwnerTab.VEHICLE -> VehicleScreen(
@@ -193,7 +195,16 @@ private fun MainOwnerShell(
                     onApplyCarTemplate = viewModel::applyCarExperienceTemplate,
                     onSelectWingAngle = viewModel::setActiveWingAngle,
                     onSelectExhaustMode = viewModel::setExhaustValveMode,
-                    onToggleLaunchControl = viewModel::toggleLaunchControl
+                    onToggleLaunchControl = viewModel::toggleLaunchControl,
+                    onFrontHeadlightsChange = viewModel::setFrontHeadlights,
+                    onRearLightsChange = viewModel::setRearLights,
+                    onRearBeamChange = viewModel::setRearBeam,
+                    onAmbientLightingChange = viewModel::setAmbientLighting,
+                    onLightingIntensityChange = viewModel::setLightingIntensity,
+                    onLightingColorChange = viewModel::setLightingColor,
+                    onLightingEnvironmentChange = viewModel::setLightingEnvironment,
+                    onPresentationModeChange = viewModel::setPresentationMode,
+                    onApplyLightingPreset = viewModel::applyLightingPreset
                 )
 
                 OwnerTab.SERVICES -> ServicesScreen(

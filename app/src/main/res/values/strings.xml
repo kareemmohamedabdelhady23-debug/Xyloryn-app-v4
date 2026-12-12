@@ -280,5 +280,33 @@
     <string name="service_tpl_ceramic_sub">Stealth PPF &amp; active wing calibration • 3h</string>
     <string name="service_tpl_book">Book Template</string>
     <string name="demo_action_applied">Template Applied (Demo)</string>
+<!-- Ultimate Cinematic & Lighting Update -->
+    <string name="splash_skip">Skip</string>
+    <string name="tab_lighting">Lighting</string>
+    <string name="lighting_demo_banner">SIMULATED LIGHTING EFFECTS (DEMO) — Visual studio preview only; does not control physical vehicle hardware.</string>
+    <string name="lighting_front_headlights">Front Headlights</string>
+    <string name="lighting_rear_lights">Rear Lights</string>
+    <string name="lighting_rear_beam">Red Rear Light Beam</string>
+    <string name="lighting_ambient">Ambient Lighting</string>
+    <string name="lighting_intensity">Lighting Intensity</string>
+    <string name="lighting_color_title">Lighting Color</string>
+    <string name="light_color_blood_red">Blood Red</string>
+    <string name="light_color_titanium">Titanium</string>
+    <string name="light_color_amber">Crimson Amber</string>
+    <string name="light_color_ice">Ice Silver</string>
+    <string name="env_title">Environment</string>
+    <string name="env_night">Night</string>
+    <string name="env_day">Day</string>
+    <string name="pres_mode_title">Presentation Mode</string>
+    <string name="pres_cinematic">Cinematic</string>
+    <string name="pres_performance">Performance</string>
+    <string name="pres_showroom">Showroom</string>
+    <string name="lighting_presets_title">Lighting Presets (Demo)</string>
+    <string name="preset_nocturne">Cinematic Nocturne</string>
+    <string name="preset_perf">Performance Track</string>
+    <string name="preset_showroom">Showroom Titanium</string>
+    <string name="preset_stealth">Stealth Standby</string>
+    <string name="engine_pulse_active">Engine Pulse Synced (Demo)</string>
 </resources>
+
 

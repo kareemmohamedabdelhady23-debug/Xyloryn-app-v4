@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +54,10 @@ import com.xyloryn.owner.model.ActiveWingAngle
 import com.xyloryn.owner.model.CarExperienceTemplate
 import com.xyloryn.owner.model.ControlsSubTab
 import com.xyloryn.owner.model.ExhaustValveMode
+import com.xyloryn.owner.model.LightingColorOption
+import com.xyloryn.owner.model.LightingEnvironment
+import com.xyloryn.owner.model.LightingPreset
+import com.xyloryn.owner.model.PresentationMode
 import com.xyloryn.owner.model.DriveMode
 import com.xyloryn.owner.model.OwnerUiState
 import com.xyloryn.owner.model.QuickActionType
@@ -83,6 +88,15 @@ fun ControlsScreen(
     onSelectWingAngle: (ActiveWingAngle) -> Unit,
     onSelectExhaustMode: (ExhaustValveMode) -> Unit,
     onToggleLaunchControl: () -> Unit,
+    onFrontHeadlightsChange: (Boolean) -> Unit,
+    onRearLightsChange: (Boolean) -> Unit,
+    onRearBeamChange: (Boolean) -> Unit,
+    onAmbientLightingChange: (Boolean) -> Unit,
+    onLightingIntensityChange: (Float) -> Unit,
+    onLightingColorChange: (LightingColorOption) -> Unit,
+    onLightingEnvironmentChange: (LightingEnvironment) -> Unit,
+    onPresentationModeChange: (PresentationMode) -> Unit,
+    onApplyLightingPreset: (LightingPreset) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalXylorynPalette.current
@@ -560,6 +574,170 @@ fun ControlsScreen(
                         )
                         V2SpecRow("Digital Key • Tariq", "Today 07:12 (Demo)")
                         V2SpecRow("Perimeter Armed", "Yesterday 22:40 (Demo)")
+                    }
+                }
+            }
+
+
+            ControlsSubTab.LIGHTING -> {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(palette.accentSoft.copy(alpha = 0.25f))
+                            .border(1.dp, palette.accent.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+                            .padding(14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.lighting_demo_banner),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TitaniumWhite
+                        )
+                    }
+                }
+
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(palette.surface)
+                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(text = stringResource(R.string.lighting_presets_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(LightingPreset.entries) { preset ->
+                                val active = preset == uiState.lightingState.selectedPreset
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (active) palette.accent else palette.background)
+                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
+                                        .clickable { onApplyLightingPreset(preset) }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                                ) {
+                                    Text(text = stringResource(preset.labelRes), style = MaterialTheme.typography.labelLarge, color = TitaniumWhite)
+                                }
+                            }
+                        }
+
+                        Text(text = stringResource(R.string.pres_mode_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PresentationMode.entries.forEach { mode ->
+                                val active = mode == uiState.lightingState.presentationMode
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (active) palette.accent else palette.background)
+                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
+                                        .clickable { onPresentationModeChange(mode) }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(text = stringResource(mode.labelRes), style = MaterialTheme.typography.labelMedium, color = TitaniumWhite)
+                                }
+                            }
+                        }
+
+                        Text(text = stringResource(R.string.env_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LightingEnvironment.entries.forEach { env ->
+                                val active = env == uiState.lightingState.environment
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (active) palette.accent else palette.background)
+                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
+                                        .clickable { onLightingEnvironmentChange(env) }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(text = stringResource(env.labelRes), style = MaterialTheme.typography.labelMedium, color = TitaniumWhite)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(palette.surface)
+                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        val l = uiState.lightingState
+                        listOf(
+                            Triple(R.string.lighting_front_headlights, l.frontHeadlightsOn, onFrontHeadlightsChange),
+                            Triple(R.string.lighting_rear_lights, l.rearLightsOn, onRearLightsChange),
+                            Triple(R.string.lighting_rear_beam, l.rearBeamOn, onRearBeamChange),
+                            Triple(R.string.lighting_ambient, l.ambientLightingOn, onAmbientLightingChange)
+                        ).forEach { (titleRes, checked, onChanged) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(text = stringResource(titleRes), style = MaterialTheme.typography.bodyMedium, color = TitaniumWhite)
+                                Switch(
+                                    checked = checked,
+                                    onCheckedChange = onChanged,
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = TitaniumWhite,
+                                        checkedTrackColor = palette.accent,
+                                        uncheckedThumbColor = TitaniumSilver,
+                                        uncheckedTrackColor = palette.background
+                                    )
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(text = stringResource(R.string.lighting_intensity), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
+                            Text(text = "${(l.intensity * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, color = TitaniumWhite)
+                        }
+                        Slider(
+                            value = l.intensity,
+                            onValueChange = onLightingIntensityChange,
+                            colors = SliderDefaults.colors(thumbColor = palette.accent, activeTrackColor = palette.accent)
+                        )
+
+                        Text(text = stringResource(R.string.lighting_color_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(LightingColorOption.entries) { opt ->
+                                val active = opt == l.colorOption
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (active) palette.accent.copy(alpha = 0.25f) else palette.background)
+                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(50))
+                                        .clickable { onLightingColorChange(opt) }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(12.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(opt.colorHex))
+                                    )
+                                    Text(text = stringResource(opt.labelRes), style = MaterialTheme.typography.labelMedium, color = TitaniumWhite)
+                                }
+                            }
+                        }
                     }
                 }
             }
