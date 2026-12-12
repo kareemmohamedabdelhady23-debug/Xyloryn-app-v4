@@ -1,869 +1,345 @@
 package com.xyloryn.owner.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xyloryn.owner.R
-import com.xyloryn.owner.model.ActiveWingAngle
-import com.xyloryn.owner.model.CarExperienceTemplate
-import com.xyloryn.owner.model.ControlsSubTab
-import com.xyloryn.owner.model.ExhaustValveMode
-import com.xyloryn.owner.model.LightingColorOption
-import com.xyloryn.owner.model.LightingEnvironment
-import com.xyloryn.owner.model.LightingPreset
-import com.xyloryn.owner.model.PresentationMode
-import com.xyloryn.owner.model.DriveMode
-import com.xyloryn.owner.model.OwnerUiState
-import com.xyloryn.owner.model.QuickActionType
-import com.xyloryn.owner.ui.components.QuickActionsBar
-import com.xyloryn.owner.ui.theme.EmeraldOptimal
-import com.xyloryn.owner.ui.theme.GunmetalGraphite
-import com.xyloryn.owner.ui.theme.LocalXylorynPalette
-import com.xyloryn.owner.ui.theme.TitaniumSilver
-import com.xyloryn.owner.ui.theme.TitaniumWhite
+import com.xyloryn.owner.i18n.LocalStrings
+import com.xyloryn.owner.i18n.formatLocalizedNumber
+import com.xyloryn.owner.model.AppLanguage
+import com.xyloryn.owner.model.NotificationSeverity
+import com.xyloryn.owner.model.OwnerNotification
+import com.xyloryn.owner.model.VehicleStatusData
+import com.xyloryn.owner.ui.theme.LiquidGlassCard
+import com.xyloryn.owner.ui.theme.LiquidGlassPill
+import com.xyloryn.owner.ui.theme.LocalXylorynColors
 
 @Composable
 fun ControlsScreen(
-    uiState: OwnerUiState,
-    onSelectSubTab: (ControlsSubTab) -> Unit,
-    onQuickAction: (QuickActionType) -> Unit,
-    onToggleWindowVent: () -> Unit,
-    onSelectDriveMode: (DriveMode) -> Unit,
-    onCabinTempChange: (Int) -> Unit,
-    onAmbientGlowChange: (Float) -> Unit,
-    onToggleSchedule: (String) -> Unit,
-    onValetModeChange: (Boolean) -> Unit,
-    onPrivacyModeChange: (Boolean) -> Unit,
-    onToggleDigitalKey: (Boolean) -> Unit,
-    onToggleMediaPlay: () -> Unit,
-    onNextTrack: () -> Unit,
-    onPrevTrack: () -> Unit,
-    onApplyCarTemplate: (CarExperienceTemplate) -> Unit,
-    onSelectWingAngle: (ActiveWingAngle) -> Unit,
-    onSelectExhaustMode: (ExhaustValveMode) -> Unit,
-    onToggleLaunchControl: () -> Unit,
-    onFrontHeadlightsChange: (Boolean) -> Unit,
-    onRearLightsChange: (Boolean) -> Unit,
-    onRearBeamChange: (Boolean) -> Unit,
-    onAmbientLightingChange: (Boolean) -> Unit,
-    onLightingIntensityChange: (Float) -> Unit,
-    onLightingColorChange: (LightingColorOption) -> Unit,
-    onLightingEnvironmentChange: (LightingEnvironment) -> Unit,
-    onPresentationModeChange: (PresentationMode) -> Unit,
-    onApplyLightingPreset: (LightingPreset) -> Unit,
-    modifier: Modifier = Modifier
+    status: VehicleStatusData,
+    language: AppLanguage,
+    notifications: List<OwnerNotification>,
+    demoAlertsEnabled: Boolean,
+    onToggleLock: () -> Unit,
+    onToggleTrunk: () -> Unit,
+    onSetHeadlights: (Boolean) -> Unit,
+    onSetDrl: (Boolean) -> Unit,
+    onSetTaillights: (Boolean) -> Unit,
+    onSetAmbient: (Boolean) -> Unit,
+    onToggleClimate: () -> Unit,
+    onToggleDemoAlerts: (Boolean) -> Unit,
+    onClearNotifications: () -> Unit,
+    contentPadding: PaddingValues
 ) {
-    val palette = LocalXylorynPalette.current
+    val s = LocalStrings.current
+    val colors = LocalXylorynColors.current
 
-    LazyColumn(
-        modifier = modifier
+    Column(
+        modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .background(colors.background)
+            .statusBarsPadding()
+            .padding(bottom = contentPadding.calculateBottomPadding())
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item {
-            V2ScreenHeader(
-                title = stringResource(R.string.controls_screen_title),
-                badge = stringResource(R.string.demo_data_badge)
-            )
-        }
-
-        item {
+        // Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Text(
-                text = stringResource(R.string.controls_demo_banner),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TitaniumSilver
+                text = s.controlsTitle,
+                color = colors.textPrimary,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
             )
-        }
-
-        // Sub-tabs: Remote | Climate | Security & Key | Media
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(ControlsSubTab.entries) { subTab ->
-                    val active = subTab == uiState.controlsSubTab
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(if (active) palette.accent else palette.surface)
-                            .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(50))
-                            .clickable { onSelectSubTab(subTab) }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = stringResource(subTab.labelRes),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TitaniumWhite
-                        )
-                    }
-                }
+            LiquidGlassPill {
+                Text(
+                    text = s.demoBadge,
+                    color = colors.accent,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
-        when (uiState.controlsSubTab) {
-            ControlsSubTab.REMOTE -> {
-                item {
-                    QuickActionsBar(
-                        status = uiState.vehicleStatus,
-                        confirmation = uiState.lastConfirmation,
-                        onActionClick = onQuickAction
+        // Security Controls
+        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = s.securitySection,
+                        color = colors.textPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
-                // Drive Mode Selector
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.drive_mode_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = TitaniumWhite
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            DriveMode.entries.forEach { mode ->
-                                val selected = mode == uiState.driveMode
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (selected) palette.accent else GunmetalGraphite)
-                                        .clickable { onSelectDriveMode(mode) }
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = stringResource(mode.labelRes),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = TitaniumWhite
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Window & Trunk Status
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.window_status_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = TitaniumWhite
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = stringResource(
-                                    if (uiState.vehicleStatus.windowsVented) R.string.windows_vented else R.string.windows_closed
-                                ) + " • " + stringResource(
-                                    if (uiState.vehicleStatus.isTrunkOpen) R.string.trunk_open else R.string.trunk_closed
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TitaniumSilver
-                            )
-                        }
-                        Button(
-                            onClick = onToggleWindowVent,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = GunmetalGraphite,
-                                contentColor = TitaniumWhite
-                            ),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(text = stringResource(R.string.toggle_vent))
-                        }
-                    }
-                }
-
-                // V4 Experience Templates
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(text = stringResource(R.string.car_templates_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
-                        Text(text = stringResource(R.string.car_templates_sub), style = MaterialTheme.typography.bodySmall, color = TitaniumSilver)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(CarExperienceTemplate.entries) { tpl ->
-                                val active = tpl == uiState.selectedCarTemplate
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (active) palette.accent else palette.background)
-                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
-                                        .clickable { onApplyCarTemplate(tpl) }
-                                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                                ) {
-                                    Text(text = stringResource(tpl.labelRes), style = MaterialTheme.typography.labelLarge, color = TitaniumWhite)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Active Rear Wing & 3-Rotor Exhaust Valve
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(text = stringResource(R.string.wing_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(ActiveWingAngle.entries) { angle ->
-                                val active = angle == uiState.activeWingAngle
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(if (active) palette.accent else palette.background)
-                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(50))
-                                        .clickable { onSelectWingAngle(angle) }
-                                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Text(text = stringResource(angle.labelRes), style = MaterialTheme.typography.labelMedium, color = TitaniumWhite)
-                                }
-                            }
-                        }
-
-                        Text(text = stringResource(R.string.exhaust_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ExhaustValveMode.entries.forEach { mode ->
-                                val active = mode == uiState.exhaustValveMode
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (active) palette.accent else palette.background)
-                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
-                                        .clickable { onSelectExhaustMode(mode) }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(text = stringResource(mode.labelRes), style = MaterialTheme.typography.labelMedium, color = TitaniumWhite)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Launch Control Readiness
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, if (uiState.launchControlArmed) palette.accent else palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = stringResource(R.string.launch_control_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
-                            Text(text = stringResource(R.string.launch_control_sub), style = MaterialTheme.typography.bodySmall, color = TitaniumSilver)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stringResource(if (uiState.launchControlArmed) R.string.launch_armed_badge else R.string.launch_standby_badge),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (uiState.launchControlArmed) EmeraldOptimal else TitaniumSilver
-                            )
-                        }
-                        Button(
-                            onClick = onToggleLaunchControl,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (uiState.launchControlArmed) palette.accent else GunmetalGraphite,
-                                contentColor = TitaniumWhite
-                            ),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(text = stringResource(if (uiState.launchControlArmed) R.string.launch_disarm_cta else R.string.launch_arm_cta))
-                        }
-                    }
-                }
-
+                ControlSwitchRow(
+                    label = if (status.doorsLocked) s.lockedLabel else s.unlockedLabel,
+                    checked = status.doorsLocked,
+                    onCheckedChange = { onToggleLock() }
+                )
+                HorizontalDivider(color = colors.subtleDivider)
+                ControlSwitchRow(
+                    label = if (status.trunkOpen) s.trunkOpenLabel else s.trunkClosedLabel,
+                    checked = status.trunkOpen,
+                    onCheckedChange = { onToggleTrunk() }
+                )
             }
+        }
 
-            ControlsSubTab.CLIMATE -> {
-                // Cabin Temp & Crimson Ambient Glow
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = stringResource(R.string.climate_target_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = TitaniumWhite
-                            )
-                            Text(
-                                text = "${uiState.targetCabinTemp}°C",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = palette.accent
-                            )
-                        }
-                        Slider(
-                            value = uiState.targetCabinTemp.toFloat(),
-                            onValueChange = { onCabinTempChange(it.toInt()) },
-                            valueRange = 16f..26f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = TitaniumWhite,
-                                activeTrackColor = palette.accent,
-                                inactiveTrackColor = GunmetalGraphite
-                            )
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ambient_glow_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = TitaniumWhite
-                            )
-                            Text(
-                                text = "${(uiState.ambientGlowPercent * 100).toInt()}%",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = palette.accent
-                            )
-                        }
-                        Slider(
-                            value = uiState.ambientGlowPercent,
-                            onValueChange = onAmbientGlowChange,
-                            colors = SliderDefaults.colors(
-                                thumbColor = TitaniumWhite,
-                                activeTrackColor = palette.accent,
-                                inactiveTrackColor = GunmetalGraphite
-                            )
-                        )
-                    }
+        // Lighting Controls (Live-linked to 3D GLB model)
+        LiquidGlassCard(modifier = Modifier.fillMaxWidth(), highlightAccent = true) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lightbulb,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = s.lightingSection,
+                        color = colors.textPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
 
-                // Climate Scheduler (N)
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.climate_scheduler_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = TitaniumWhite
-                        )
-                        uiState.climateSchedules.forEach { schedule ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text(
-                                        text = "${schedule.label} • ${schedule.targetTemp}°C",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = TitaniumWhite
-                                    )
-                                    Text(
-                                        text = schedule.timeLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = TitaniumSilver
-                                    )
-                                }
-                                Switch(
-                                    checked = schedule.enabled,
-                                    onCheckedChange = { onToggleSchedule(schedule.id) },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = TitaniumWhite,
-                                        checkedTrackColor = palette.accent,
-                                        uncheckedThumbColor = TitaniumSilver,
-                                        uncheckedTrackColor = GunmetalGraphite
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
+                ControlSwitchRow(
+                    label = s.headlightsToggle,
+                    checked = status.headlightsOn,
+                    onCheckedChange = onSetHeadlights
+                )
+                HorizontalDivider(color = colors.subtleDivider)
+                ControlSwitchRow(
+                    label = s.drlToggle,
+                    checked = status.drlOn,
+                    onCheckedChange = onSetDrl
+                )
+                HorizontalDivider(color = colors.subtleDivider)
+                ControlSwitchRow(
+                    label = s.taillightsToggle,
+                    checked = status.taillightsOn,
+                    onCheckedChange = onSetTaillights
+                )
+                HorizontalDivider(color = colors.subtleDivider)
+                ControlSwitchRow(
+                    label = s.ambientToggle,
+                    checked = status.ambientOn,
+                    onCheckedChange = onSetAmbient
+                )
             }
+        }
 
-            ControlsSubTab.SECURITY -> {
-                // Digital Key Card (E)
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(palette.accentSoft.copy(alpha = 0.28f))
-                            .border(1.dp, palette.accent.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
-                            .padding(18.dp)
-                    ) {
+        // Climate Pre-Conditioning
+        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.AcUnit,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = s.climateSection,
+                            color = colors.textPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        text = "${formatLocalizedNumber(status.climateTempC, language)}°C",
+                        color = colors.accent,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                ControlSwitchRow(
+                    label = s.climatePrecondition,
+                    checked = status.climateActive,
+                    onCheckedChange = { onToggleClimate() }
+                )
+            }
+        }
+
+        // Notifications Center
+        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Notifications,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = s.notificationsTitle,
+                            color = colors.textPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (notifications.isNotEmpty()) {
+                        LiquidGlassPill(onClick = onClearNotifications) {
+                            Text(
+                                text = s.clearAll,
+                                color = colors.textSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                ControlSwitchRow(
+                    label = s.enableDemoAlerts,
+                    checked = demoAlertsEnabled,
+                    onCheckedChange = onToggleDemoAlerts
+                )
+
+                HorizontalDivider(color = colors.subtleDivider)
+
+                if (notifications.isEmpty()) {
+                    Text(
+                        text = s.notificationsEmpty,
+                        color = colors.textSecondary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                } else {
+                    notifications.forEachIndexed { idx, notif ->
+                        val msgText = when (notif.messageKey) {
+                            "maint" -> s.demoAlertMaint
+                            "battery" -> s.demoAlertBattery
+                            else -> s.demoAlertSecurity
+                        }
+                        val badgeColor = when (notif.severity) {
+                            NotificationSeverity.PRIORITY -> colors.accent
+                            NotificationSeverity.ADVISORY -> Color(0xFFF59E0B)
+                            NotificationSeverity.INFO -> Color(0xFF10B981)
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.Top
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Key,
-                                    contentDescription = null,
-                                    tint = TitaniumWhite,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = stringResource(R.string.digital_key_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = TitaniumWhite
-                                )
-                            }
-                            Switch(
-                                checked = uiState.digitalKeyActive,
-                                onCheckedChange = onToggleDigitalKey,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = TitaniumWhite,
-                                    checkedTrackColor = EmeraldOptimal,
-                                    uncheckedThumbColor = TitaniumSilver,
-                                    uncheckedTrackColor = GunmetalGraphite
-                                )
+                            Text(
+                                text = msgText,
+                                color = colors.textPrimary,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = notif.timestampLabel,
+                                color = badgeColor,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.digital_key_sub),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TitaniumSilver
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.door_status_all_closed),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = EmeraldOptimal
-                        )
-                    }
-                }
-
-                // Valet & Privacy Mode Toggles
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        ToggleRow(
-                            title = stringResource(R.string.valet_mode_title),
-                            subtitle = stringResource(R.string.valet_mode_sub),
-                            checked = uiState.valetModeEnabled,
-                            onCheckedChange = onValetModeChange
-                        )
-                        ToggleRow(
-                            title = stringResource(R.string.privacy_mode_title),
-                            subtitle = stringResource(R.string.privacy_mode_sub),
-                            checked = uiState.privacyModeEnabled,
-                            onCheckedChange = onPrivacyModeChange
-                        )
-                    }
-                }
-
-                // Access History
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.access_history_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = TitaniumWhite
-                        )
-                        V2SpecRow("Digital Key • Tariq", "Today 07:12 (Demo)")
-                        V2SpecRow("Perimeter Armed", "Yesterday 22:40 (Demo)")
-                    }
-                }
-            }
-
-
-            ControlsSubTab.LIGHTING -> {
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.accentSoft.copy(alpha = 0.25f))
-                            .border(1.dp, palette.accent.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
-                            .padding(14.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.lighting_demo_banner),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TitaniumWhite
-                        )
-                    }
-                }
-
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(text = stringResource(R.string.lighting_presets_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(LightingPreset.entries) { preset ->
-                                val active = preset == uiState.lightingState.selectedPreset
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (active) palette.accent else palette.background)
-                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
-                                        .clickable { onApplyLightingPreset(preset) }
-                                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                                ) {
-                                    Text(text = stringResource(preset.labelRes), style = MaterialTheme.typography.labelLarge, color = TitaniumWhite)
-                                }
-                            }
+                        if (idx < notifications.lastIndex) {
+                            HorizontalDivider(color = colors.subtleDivider)
                         }
-
-                        Text(text = stringResource(R.string.pres_mode_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PresentationMode.entries.forEach { mode ->
-                                val active = mode == uiState.lightingState.presentationMode
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (active) palette.accent else palette.background)
-                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
-                                        .clickable { onPresentationModeChange(mode) }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(text = stringResource(mode.labelRes), style = MaterialTheme.typography.labelMedium, color = TitaniumWhite)
-                                }
-                            }
-                        }
-
-                        Text(text = stringResource(R.string.env_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LightingEnvironment.entries.forEach { env ->
-                                val active = env == uiState.lightingState.environment
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (active) palette.accent else palette.background)
-                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(14.dp))
-                                        .clickable { onLightingEnvironmentChange(env) }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(text = stringResource(env.labelRes), style = MaterialTheme.typography.labelMedium, color = TitaniumWhite)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(20.dp))
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        val l = uiState.lightingState
-                        listOf(
-                            Triple(R.string.lighting_front_headlights, l.frontHeadlightsOn, onFrontHeadlightsChange),
-                            Triple(R.string.lighting_rear_lights, l.rearLightsOn, onRearLightsChange),
-                            Triple(R.string.lighting_rear_beam, l.rearBeamOn, onRearBeamChange),
-                            Triple(R.string.lighting_ambient, l.ambientLightingOn, onAmbientLightingChange)
-                        ).forEach { (titleRes, checked, onChanged) ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(text = stringResource(titleRes), style = MaterialTheme.typography.bodyMedium, color = TitaniumWhite)
-                                Switch(
-                                    checked = checked,
-                                    onCheckedChange = onChanged,
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = TitaniumWhite,
-                                        checkedTrackColor = palette.accent,
-                                        uncheckedThumbColor = TitaniumSilver,
-                                        uncheckedTrackColor = palette.background
-                                    )
-                                )
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(text = stringResource(R.string.lighting_intensity), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
-                            Text(text = "${(l.intensity * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, color = TitaniumWhite)
-                        }
-                        Slider(
-                            value = l.intensity,
-                            onValueChange = onLightingIntensityChange,
-                            colors = SliderDefaults.colors(thumbColor = palette.accent, activeTrackColor = palette.accent)
-                        )
-
-                        Text(text = stringResource(R.string.lighting_color_title), style = MaterialTheme.typography.titleMedium, color = TitaniumWhite)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(LightingColorOption.entries) { opt ->
-                                val active = opt == l.colorOption
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(if (active) palette.accent.copy(alpha = 0.25f) else palette.background)
-                                        .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(50))
-                                        .clickable { onLightingColorChange(opt) }
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(12.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(opt.colorHex))
-                                    )
-                                    Text(text = stringResource(opt.labelRes), style = MaterialTheme.typography.labelMedium, color = TitaniumWhite)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            ControlsSubTab.MEDIA -> {
-                val track = uiState.mediaTracks[uiState.currentTrackIndex]
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, RoundedCornerShape(22.dp))
-                            .padding(18.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(46.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(palette.accentSoft),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MusicNote,
-                                    contentDescription = null,
-                                    tint = TitaniumWhite
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = track.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = TitaniumWhite
-                                )
-                                Text(
-                                    text = "${track.artist} • ${track.playlist}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = TitaniumSilver
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-                        LinearProgressIndicator(
-                            progress = { uiState.mediaProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(4.dp)),
-                            color = palette.accent,
-                            trackColor = GunmetalGraphite,
-                            strokeCap = StrokeCap.Round
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(onClick = onPrevTrack) {
-                                Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = TitaniumWhite)
-                            }
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.accent)
-                                    .clickable(onClick = onToggleMediaPlay),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = if (uiState.isMediaPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = null,
-                                    tint = TitaniumWhite,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(16.dp))
-                            IconButton(onClick = onNextTrack) {
-                                Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = TitaniumWhite)
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = stringResource(R.string.media_services),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                            color = TitaniumSilver.copy(alpha = 0.78f)
-                        )
                     }
                 }
             }
         }
+
+        Text(
+            text = s.demoDisclaimer,
+            color = colors.textSecondary,
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
     }
 }
 
 @Composable
-private fun ToggleRow(
-    title: String,
-    subtitle: String,
+private fun ControlSwitchRow(
+    label: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val palette = LocalXylorynPalette.current
+    val colors = LocalXylorynColors.current
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleSmall, color = TitaniumWhite)
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = TitaniumSilver)
-        }
+        Text(
+            text = label,
+            color = colors.textPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp)
+        )
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = TitaniumWhite,
-                checkedTrackColor = palette.accent,
-                uncheckedThumbColor = TitaniumSilver,
-                uncheckedTrackColor = GunmetalGraphite
+                checkedThumbColor = Color.White,
+                checkedTrackColor = colors.accent,
+                uncheckedThumbColor = colors.textSecondary,
+                uncheckedTrackColor = colors.glassSurface
             )
         )
     }

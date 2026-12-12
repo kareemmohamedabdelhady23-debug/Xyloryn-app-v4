@@ -1,568 +1,262 @@
 package com.xyloryn.owner.viewmodel
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.xyloryn.owner.R
-import com.xyloryn.owner.data.DemoVehicleGatewayRepository
+import com.xyloryn.owner.ai.XylorynAgentBridge
 import com.xyloryn.owner.data.VehicleGatewayRepository
-import com.xyloryn.owner.model.ActionConfirmation
-import com.xyloryn.owner.model.ActiveWingAngle
-import com.xyloryn.owner.model.CarExperienceTemplate
-import com.xyloryn.owner.model.ExhaustValveMode
-import com.xyloryn.owner.model.LightingColorOption
-import com.xyloryn.owner.model.LightingEnvironment
-import com.xyloryn.owner.model.LightingPreset
-import com.xyloryn.owner.model.PresentationMode
-import com.xyloryn.owner.model.AlertSeverity
+import com.xyloryn.owner.i18n.stringsFor
+import com.xyloryn.owner.model.AiMessage
 import com.xyloryn.owner.model.AppLanguage
-import com.xyloryn.owner.model.BiometricGateState
-import com.xyloryn.owner.model.ControlsSubTab
-import com.xyloryn.owner.model.DriveMode
-import com.xyloryn.owner.model.EngineStartState
-import com.xyloryn.owner.model.OwnerTab
-import com.xyloryn.owner.model.OwnerUiState
-import com.xyloryn.owner.model.QuickActionType
-import com.xyloryn.owner.model.ServicesSubTab
-import com.xyloryn.owner.model.TelemetryLoadState
-import com.xyloryn.owner.model.VehicleAlert
-import com.xyloryn.owner.model.VehicleGalleryView
-import com.xyloryn.owner.model.VehicleSubTab
-import com.xyloryn.owner.model.VirtualPaintFinish
-import com.xyloryn.owner.model.XylorynThemeMode
+import com.xyloryn.owner.model.AppThemePalette
+import com.xyloryn.owner.model.BottomTab
+import com.xyloryn.owner.model.NotificationSeverity
+import com.xyloryn.owner.model.OwnerNotification
+import com.xyloryn.owner.model.ThemeAppearanceMode
+import com.xyloryn.owner.model.Vehicle3DPart
+import com.xyloryn.owner.model.VehicleStatusData
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+data class OwnerUiState(
+    val showSplash: Boolean = true,
+    val biometricEnabled: Boolean = false,
+    val isUnlocked: Boolean = true,
+    val activeTab: BottomTab = BottomTab.HOME,
+    val language: AppLanguage = AppLanguage.EN,
+    val themePalette: AppThemePalette = AppThemePalette.ORIGINAL_XYLORYN,
+    val appearanceMode: ThemeAppearanceMode = ThemeAppearanceMode.LIGHT,
+    val vehicleStatus: VehicleStatusData = VehicleStatusData(),
+    val vehicleArrived: Boolean = false,
+    val selected3DPart: Vehicle3DPart = Vehicle3DPart.NONE,
+    val cameraResetTrigger: Int = 0,
+    val demoAlertsEnabled: Boolean = false,
+    val notifications: List<OwnerNotification> = listOf(
+        OwnerNotification(
+            id = "n1",
+            messageKey = "security",
+            timestampLabel = "19:40",
+            severity = NotificationSeverity.INFO
+        ),
+        OwnerNotification(
+            id = "n2",
+            messageKey = "battery",
+            timestampLabel = "18:15",
+            severity = NotificationSeverity.INFO
+        )
+    ),
+    val aiMessages: List<AiMessage> = emptyList()
+)
+
 class OwnerViewModel(
-    application: Application
-) : AndroidViewModel(application) {
+    private val repository: VehicleGatewayRepository = VehicleGatewayRepository()
+) : ViewModel() {
 
-    private val repository: VehicleGatewayRepository = DemoVehicleGatewayRepository()
-
-    private val _uiState = MutableStateFlow(OwnerUiState())
+    private val _uiState = MutableStateFlow(
+        OwnerUiState(vehicleStatus = repository.loadDemoStatus())
+    )
     val uiState: StateFlow<OwnerUiState> = _uiState.asStateFlow()
 
-    private var confirmationJob: Job? = null
-    private var telemetryJob: Job? = null
-    private var engineJob: Job? = null
-    private var notificationTickerJob: Job? = null
-    private var lapTimerJob: Job? = null
-    private var simulatedAlertCursor = 0
-
-    private val simulatedAlertPool = listOf(
-        R.string.sim_alert_maint to AlertSeverity.ADVISORY,
-        R.string.sim_alert_cooling to AlertSeverity.INFO,
-        R.string.sim_alert_tires to AlertSeverity.PRIORITY,
-        R.string.sim_alert_systems to AlertSeverity.INFO,
-        R.string.sim_alert_security to AlertSeverity.INFO
-    )
+    private var alertJob: Job? = null
 
     init {
-        startSimulatedNotificationTicker()
+        val welcome = stringsFor(AppLanguage.EN).aiWelcome
+        _uiState.update {
+            it.copy(
+                aiMessages = listOf(
+                    AiMessage(
+                        id = "ai_welcome",
+                        isUser = false,
+                        text = welcome,
+                        timestampLabel = nowTime()
+                    )
+                )
+            )
+        }
     }
 
-    fun completeSplash() {
+    fun finishSplash() {
         _uiState.update { it.copy(showSplash = false) }
     }
 
-    fun onBiometricSuccess() {
-        _uiState.update {
-            it.copy(
-                biometricState = BiometricGateState.AUTHENTICATED,
-                biometricErrorMessage = null
-            )
-        }
+    fun unlockApp() {
+        _uiState.update { it.copy(isUnlocked = true) }
     }
 
-    fun onBiometricError(message: String) {
-        _uiState.update {
-            it.copy(
-                biometricState = BiometricGateState.LOCKED,
-                biometricErrorMessage = message
-            )
-        }
+    fun setBiometricEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(biometricEnabled = enabled) }
     }
 
-    fun selectTab(tab: OwnerTab) {
-        _uiState.update { it.copy(selectedTab = tab) }
+    fun selectTab(tab: BottomTab) {
+        _uiState.update { it.copy(activeTab = tab) }
     }
 
-    fun selectVehicleSubTab(subTab: VehicleSubTab) {
-        _uiState.update { it.copy(vehicleSubTab = subTab) }
-    }
-
-    fun selectControlsSubTab(subTab: ControlsSubTab) {
-        _uiState.update { it.copy(controlsSubTab = subTab) }
-    }
-
-    fun selectServicesSubTab(subTab: ServicesSubTab) {
-        _uiState.update { it.copy(servicesSubTab = subTab) }
-    }
-
-    fun setLanguage(language: AppLanguage) {
-        _uiState.update { it.copy(language = language) }
-    }
-
-    fun setThemeMode(mode: XylorynThemeMode) {
-        _uiState.update { it.copy(themeMode = mode) }
-    }
-
-    /**
-     * In-app UI simulation for the 3-Rotor Wankel Rotary Engine Start Experience.
-     */
-    fun toggleEngineStartSimulation() {
-        val currentState = _uiState.value.vehicleStatus.engineState
-        engineJob?.cancel()
-
-        if (currentState == EngineStartState.ENGINE_RUNNING ||
-            currentState == EngineStartState.ENGINE_STARTING ||
-            currentState == EngineStartState.IGNITION
-        ) {
-            // Smooth shutdown
-            engineJob = viewModelScope.launch {
-                _uiState.update { state ->
-                    state.copy(
-                        vehicleStatus = state.vehicleStatus.copy(
-                            engineState = EngineStartState.ENGINE_OFF,
-                            rpm = 0,
-                            engineTempCelsius = 36
-                        )
-                    )
-                }
-            }
-            return
-        }
-
-        engineJob = viewModelScope.launch {
-            // 1. IGNITION
-            _uiState.update { state ->
-                state.copy(
-                    vehicleStatus = state.vehicleStatus.copy(
-                        engineState = EngineStartState.IGNITION,
-                        rpm = 220
-                    )
-                )
-            }
-            delay(700L)
-
-            // 2. ENGINE STARTING (3-Rotor flare)
-            _uiState.update { state ->
-                state.copy(
-                    vehicleStatus = state.vehicleStatus.copy(
-                        engineState = EngineStartState.ENGINE_STARTING,
-                        rpm = 3400,
-                        engineTempCelsius = 64
-                    )
-                )
-            }
-            delay(1150L)
-
-            // 3. ENGINE RUNNING (settled rotary idle)
-            _uiState.update { state ->
-                state.copy(
-                    vehicleStatus = state.vehicleStatus.copy(
-                        engineState = EngineStartState.ENGINE_RUNNING,
-                        rpm = 1150,
-                        engineTempCelsius = 82
-                    )
-                )
-            }
-        }
-    }
-
-    fun triggerQuickAction(action: QuickActionType) {
-        confirmationJob?.cancel()
-        val ctx = getApplication<Application>()
-        val currentState = _uiState.value
-        val currentStatus = currentState.vehicleStatus
-
-        val message = when (action) {
-            QuickActionType.LOCK -> ctx.getString(R.string.confirm_locked)
-            QuickActionType.UNLOCK -> ctx.getString(R.string.confirm_unlocked)
-            QuickActionType.LIGHTS -> ctx.getString(
-                if (!currentStatus.lightsActive) R.string.confirm_lights_on else R.string.confirm_lights_off
-            )
-            QuickActionType.CLIMATE -> {
-                if (!currentStatus.climateActive) {
-                    ctx.getString(R.string.confirm_climate_on, currentState.targetCabinTemp)
-                } else {
-                    ctx.getString(R.string.confirm_climate_off)
-                }
-            }
-            QuickActionType.TRUNK -> ctx.getString(
-                if (!currentStatus.isTrunkOpen) R.string.confirm_trunk_open else R.string.confirm_trunk_closed
-            )
-            QuickActionType.FIND_VEHICLE -> ctx.getString(R.string.confirm_find)
-        }
-
-        viewModelScope.launch {
-            val updated = repository.executeDemoCommand(action, currentStatus)
-            _uiState.update { state ->
-                state.copy(
-                    vehicleStatus = updated,
-                    lastConfirmation = ActionConfirmation(action = action, message = message)
-                )
-            }
-        }
-
-        confirmationJob = viewModelScope.launch {
-            delay(3200L)
-            _uiState.update { state ->
-                state.copy(
-                    lastConfirmation = null,
-                    vehicleStatus = state.vehicleStatus.copy(beaconActive = false)
-                )
-            }
-        }
-    }
-
-    fun refreshTelemetry(simulateError: Boolean = false) {
-        telemetryJob?.cancel()
-        telemetryJob = viewModelScope.launch {
-            _uiState.update { it.copy(telemetryState = TelemetryLoadState.LOADING) }
-            val result = repository.fetchDemoTelemetry(simulateError)
-            result.fold(
-                onSuccess = {
-                    _uiState.update { state ->
-                        state.copy(
-                            telemetryState = TelemetryLoadState.READY,
-                            vehicleStatus = state.vehicleStatus.copy(isConnected = true)
-                        )
-                    }
-                },
-                onFailure = {
-                    _uiState.update { state ->
-                        state.copy(
-                            telemetryState = TelemetryLoadState.ERROR,
-                            vehicleStatus = state.vehicleStatus.copy(isConnected = false)
-                        )
-                    }
-                }
-            )
-        }
-    }
-
-    private fun startSimulatedNotificationTicker() {
-        notificationTickerJob?.cancel()
-        notificationTickerJob = viewModelScope.launch {
-            while (isActive) {
-                delay(120_000L) // Every 2 minutes in Demo Mode
-                if (_uiState.value.demoNotificationsEnabled) {
-                    val (msgRes, severity) = simulatedAlertPool[simulatedAlertCursor % simulatedAlertPool.size]
-                    simulatedAlertCursor++
-                    val timeStr = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-                    val newAlert = VehicleAlert(
-                        id = System.currentTimeMillis(),
-                        messageRes = msgRes,
-                        timestampLabel = timeStr,
-                        severity = severity,
-                        isUnread = true
-                    )
-                    _uiState.update { state ->
-                        state.copy(alerts = (listOf(newAlert) + state.alerts).take(20))
-                    }
-                }
-            }
-        }
-    }
-
-    fun setDemoNotificationsEnabled(enabled: Boolean) {
-        _uiState.update { it.copy(demoNotificationsEnabled = enabled) }
-    }
-
-    fun toggleNotificationsSheet(show: Boolean) {
+    fun setLanguage(lang: AppLanguage) {
         _uiState.update { state ->
-            val updatedAlerts = if (show) state.alerts.map { it.copy(isUnread = false) } else state.alerts
-            state.copy(showNotificationsSheet = show, alerts = updatedAlerts)
+            val updatedMessages = if (state.aiMessages.size == 1 && state.aiMessages.first().id == "ai_welcome") {
+                listOf(state.aiMessages.first().copy(text = stringsFor(lang).aiWelcome))
+            } else {
+                state.aiMessages
+            }
+            state.copy(language = lang, aiMessages = updatedMessages)
         }
     }
 
-    fun selectAlertSeverity(severity: AlertSeverity?) {
-        _uiState.update { it.copy(selectedAlertSeverity = severity) }
+    fun setThemePalette(palette: AppThemePalette) {
+        _uiState.update { it.copy(themePalette = palette) }
     }
 
-    fun clearAllAlerts() {
-        _uiState.update { it.copy(alerts = emptyList()) }
+    fun setAppearanceMode(mode: ThemeAppearanceMode) {
+        _uiState.update { it.copy(appearanceMode = mode) }
     }
 
-    fun toggleEmergencySheet(show: Boolean) {
-        _uiState.update { it.copy(showEmergencySheet = show) }
+    fun markVehicleArrived() {
+        _uiState.update { it.copy(vehicleArrived = true) }
     }
 
-    fun triggerEmergencyDispatchDemo() {
-        _uiState.update { it.copy(emergencyDispatchedDemo = true) }
+    fun resetCamera() {
+        _uiState.update { it.copy(cameraResetTrigger = it.cameraResetTrigger + 1) }
     }
 
-    fun selectGalleryView(view: VehicleGalleryView) {
-        _uiState.update { it.copy(selectedGalleryView = view) }
-    }
-
-    fun selectPaintFinish(finish: VirtualPaintFinish) {
-        _uiState.update { it.copy(selectedPaintFinish = finish) }
-    }
-
-    fun setDriveMode(mode: DriveMode) {
-        _uiState.update { it.copy(driveMode = mode) }
-    }
-
-    fun setCabinTemp(temp: Int) {
-        _uiState.update { it.copy(targetCabinTemp = temp.coerceIn(16, 26)) }
-    }
-
-    fun setAmbientGlow(percent: Float) {
-        _uiState.update { it.copy(ambientGlowPercent = percent.coerceIn(0f, 1f)) }
-    }
-
-    fun setValetMode(enabled: Boolean) {
-        _uiState.update { it.copy(valetModeEnabled = enabled) }
-    }
-
-    fun setPrivacyMode(enabled: Boolean) {
-        _uiState.update { it.copy(privacyModeEnabled = enabled) }
-    }
-
-    fun toggleDigitalKey(active: Boolean) {
-        _uiState.update { it.copy(digitalKeyActive = active) }
-    }
-
-    fun toggleWindowVent() {
+    fun on3DPartTapped(part: Vehicle3DPart) {
         _uiState.update { state ->
+            val updatedStatus = if (part == Vehicle3DPart.HEADLIGHTS) {
+                val next = !state.vehicleStatus.headlightsOn
+                state.vehicleStatus.copy(headlightsOn = next, drlOn = next || state.vehicleStatus.drlOn)
+            } else {
+                state.vehicleStatus
+            }
+            state.copy(selected3DPart = part, vehicleStatus = updatedStatus)
+        }
+    }
+
+    fun dismiss3DPart() {
+        _uiState.update { it.copy(selected3DPart = Vehicle3DPart.NONE) }
+    }
+
+    fun toggleLock() {
+        _uiState.update {
+            it.copy(vehicleStatus = it.vehicleStatus.copy(doorsLocked = !it.vehicleStatus.doorsLocked))
+        }
+    }
+
+    fun toggleAllLights() {
+        _uiState.update { state ->
+            val anyOn = state.vehicleStatus.headlightsOn || state.vehicleStatus.taillightsOn
+            val target = !anyOn
             state.copy(
                 vehicleStatus = state.vehicleStatus.copy(
-                    windowsVented = !state.vehicleStatus.windowsVented
+                    headlightsOn = target,
+                    drlOn = target,
+                    taillightsOn = target,
+                    ambientOn = target
                 )
             )
         }
     }
 
-    fun toggleClimateSchedule(scheduleId: String) {
+    fun setHeadlights(on: Boolean) {
+        _uiState.update { it.copy(vehicleStatus = it.vehicleStatus.copy(headlightsOn = on)) }
+    }
+
+    fun setDrl(on: Boolean) {
+        _uiState.update { it.copy(vehicleStatus = it.vehicleStatus.copy(drlOn = on)) }
+    }
+
+    fun setTaillights(on: Boolean) {
+        _uiState.update { it.copy(vehicleStatus = it.vehicleStatus.copy(taillightsOn = on)) }
+    }
+
+    fun setAmbient(on: Boolean) {
+        _uiState.update { it.copy(vehicleStatus = it.vehicleStatus.copy(ambientOn = on)) }
+    }
+
+    fun toggleClimate() {
+        _uiState.update { it.copy(vehicleStatus = it.vehicleStatus.copy(climateActive = !it.vehicleStatus.climateActive)) }
+    }
+
+    fun toggleTrunk() {
+        _uiState.update { it.copy(vehicleStatus = it.vehicleStatus.copy(trunkOpen = !it.vehicleStatus.trunkOpen)) }
+    }
+
+    fun refreshDemoTelemetry() {
         _uiState.update { state ->
+            val nextFuel = if (state.vehicleStatus.fuelPercent > 75) 76 else 78
             state.copy(
-                climateSchedules = state.climateSchedules.map { item ->
-                    if (item.id == scheduleId) item.copy(enabled = !item.enabled) else item
-                }
-            )
-        }
-    }
-
-    fun toggleMediaPlay() {
-        _uiState.update { it.copy(isMediaPlaying = !it.isMediaPlaying) }
-    }
-
-    fun nextMediaTrack() {
-        _uiState.update { state ->
-            val next = (state.currentTrackIndex + 1) % state.mediaTracks.size
-            state.copy(currentTrackIndex = next, mediaProgress = 0.08f)
-        }
-    }
-
-    fun prevMediaTrack() {
-        _uiState.update { state ->
-            val prev = if (state.currentTrackIndex == 0) state.mediaTracks.lastIndex else state.currentTrackIndex - 1
-            state.copy(currentTrackIndex = prev, mediaProgress = 0.08f)
-        }
-    }
-
-    fun selectDriverProfile(profileId: String) {
-        _uiState.update { state ->
-            val profile = state.driverProfiles.find { it.id == profileId }
-            state.copy(
-                activeDriverId = profileId,
-                driveMode = profile?.preferredMode ?: state.driveMode,
-                targetCabinTemp = profile?.preferredTemp ?: state.targetCabinTemp
-            )
-        }
-    }
-
-    fun requestConciergeDemo() {
-        _uiState.update { it.copy(conciergeRequested = true) }
-    }
-
-    fun stageOtaUpdateDemo() {
-        _uiState.update { it.copy(otaUpdateStaged = true) }
-    }
-
-    fun setActiveWingAngle(angle: ActiveWingAngle) {
-        _uiState.update { it.copy(activeWingAngle = angle, selectedCarTemplate = null) }
-    }
-
-    fun setExhaustValveMode(mode: ExhaustValveMode) {
-        _uiState.update { it.copy(exhaustValveMode = mode, selectedCarTemplate = null) }
-    }
-
-    fun applyCarExperienceTemplate(template: CarExperienceTemplate) {
-        _uiState.update { state ->
-            state.copy(
-                selectedCarTemplate = template,
-                driveMode = template.driveMode,
-                targetCabinTemp = template.targetTemp,
-                ambientGlowPercent = template.ambientGlow,
-                activeWingAngle = template.wingAngle,
-                exhaustValveMode = template.exhaustMode,
-                valetModeEnabled = template.valetEnabled,
-                vehicleStatus = state.vehicleStatus.copy(lightsActive = template.lightsActive),
-                lastConfirmation = ActionConfirmation(
-                    action = QuickActionType.CLIMATE,
-                    message = getApplication<Application>().getString(template.labelRes) + " • " +
-                        getApplication<Application>().getString(R.string.demo_action_applied)
+                vehicleStatus = state.vehicleStatus.copy(
+                    fuelPercent = nextFuel,
+                    rangeKm = nextFuel * 6 + 22
                 )
             )
         }
     }
 
-    fun toggleLaunchControl() {
-        _uiState.update { it.copy(launchControlArmed = !it.launchControlArmed) }
-    }
-
-    fun selectTrackPreset(trackId: String) {
-        lapTimerJob?.cancel()
-        _uiState.update { state ->
-            state.copy(
-                trackTelemetry = state.trackTelemetry.copy(
-                    activeTrackId = trackId,
-                    isLapRunning = false,
-                    elapsedMillis = 0L,
-                    lateralG = 0.0
-                )
-            )
-        }
-    }
-
-    fun toggleLapTimer() {
-        val currentlyRunning = _uiState.value.trackTelemetry.isLapRunning
-        if (currentlyRunning) {
-            lapTimerJob?.cancel()
-            _uiState.update { state ->
-                state.copy(trackTelemetry = state.trackTelemetry.copy(isLapRunning = false, lateralG = 0.0))
-            }
-            return
-        }
-
-        _uiState.update { state ->
-            state.copy(trackTelemetry = state.trackTelemetry.copy(isLapRunning = true))
-        }
-        lapTimerJob?.cancel()
-        lapTimerJob = viewModelScope.launch {
-            while (isActive) {
-                delay(100L)
-                _uiState.update { state ->
-                    val nextMs = state.trackTelemetry.elapsedMillis + 100L
-                    val phase = (nextMs / 100L) % 20L
-                    val gForce = ((phase - 10L) / 10.0) * 1.45
-                    val boost = 1.30 + ((phase % 6L) * 0.05)
-                    state.copy(
-                        trackTelemetry = state.trackTelemetry.copy(
-                            elapsedMillis = nextMs,
-                            lateralG = kotlin.math.abs(gForce),
-                            boostBar = boost,
-                            exhaustTempC = 740 + ((phase % 5L).toInt() * 14)
-                        )
+    fun toggleDemoAlerts(enabled: Boolean) {
+        _uiState.update { it.copy(demoAlertsEnabled = enabled) }
+        alertJob?.cancel()
+        if (enabled) {
+            alertJob = viewModelScope.launch {
+                val keys = listOf("maint", "battery", "security")
+                var idx = 0
+                while (true) {
+                    delay(45_000L)
+                    val key = keys[idx % keys.size]
+                    idx++
+                    val newNotif = OwnerNotification(
+                        id = "sim_${System.currentTimeMillis()}",
+                        messageKey = key,
+                        timestampLabel = nowTime(),
+                        severity = if (key == "maint") NotificationSeverity.ADVISORY else NotificationSeverity.INFO
                     )
+                    _uiState.update { st ->
+                        st.copy(notifications = (listOf(newNotif) + st.notifications).take(10))
+                    }
                 }
             }
         }
     }
 
-    fun recordLapAndReset() {
-        lapTimerJob?.cancel()
-        _uiState.update { state ->
-            val ms = state.trackTelemetry.elapsedMillis
-            val totalTenths = (ms / 100L).coerceAtLeast(1L)
-            val mins = (totalTenths / 600L).toInt()
-            val secs = ((totalTenths % 600L) / 10L).toInt()
-            val tenths = (totalTenths % 10L).toInt()
-            val formatted = String.format(Locale.US, "%02d:%02d.%d", mins, secs, tenths)
-            state.copy(
-                trackTelemetry = state.trackTelemetry.copy(
-                    isLapRunning = false,
-                    elapsedMillis = 0L,
-                    lastLapFormatted = if (ms > 0L) formatted else state.trackTelemetry.lastLapFormatted,
-                    lateralG = 0.0
-                )
-            )
-        }
+    fun clearNotifications() {
+        _uiState.update { it.copy(notifications = emptyList()) }
     }
 
-    fun bookServiceTemplate(templateId: String) {
-        _uiState.update { it.copy(bookedServiceTemplateId = templateId, conciergeRequested = true) }
+    fun sendAiMessage(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        val current = _uiState.value
+        val userMsg = AiMessage(
+            id = "u_${System.currentTimeMillis()}",
+            isUser = true,
+            text = trimmed,
+            timestampLabel = nowTime()
+        )
+        val replyText = XylorynAgentBridge.generateReply(
+            query = trimmed,
+            language = current.language,
+            status = current.vehicleStatus,
+            notifications = current.notifications
+        )
+        val aiMsg = AiMessage(
+            id = "a_${System.currentTimeMillis() + 1}",
+            isUser = false,
+            text = replyText,
+            timestampLabel = nowTime()
+        )
+        _uiState.update { it.copy(aiMessages = it.aiMessages + userMsg + aiMsg) }
     }
 
-    fun setFrontHeadlights(enabled: Boolean) {
-        _uiState.update { state ->
-            state.copy(
-                lightingState = state.lightingState.copy(frontHeadlightsOn = enabled, selectedPreset = null),
-                vehicleStatus = state.vehicleStatus.copy(lightsActive = enabled)
-            )
-        }
-    }
+    private fun nowTime(): String =
+        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
 
-    fun setRearLights(enabled: Boolean) {
-        _uiState.update { state ->
-            state.copy(lightingState = state.lightingState.copy(rearLightsOn = enabled, selectedPreset = null))
-        }
-    }
-
-    fun setRearBeam(enabled: Boolean) {
-        _uiState.update { state ->
-            state.copy(lightingState = state.lightingState.copy(rearBeamOn = enabled, selectedPreset = null))
-        }
-    }
-
-    fun setAmbientLighting(enabled: Boolean) {
-        _uiState.update { state ->
-            state.copy(lightingState = state.lightingState.copy(ambientLightingOn = enabled, selectedPreset = null))
-        }
-    }
-
-    fun setLightingIntensity(intensity: Float) {
-        _uiState.update { state ->
-            state.copy(lightingState = state.lightingState.copy(intensity = intensity.coerceIn(0f, 1f), selectedPreset = null))
-        }
-    }
-
-    fun setLightingColor(color: LightingColorOption) {
-        _uiState.update { state ->
-            state.copy(lightingState = state.lightingState.copy(colorOption = color, selectedPreset = null))
-        }
-    }
-
-    fun setLightingEnvironment(env: LightingEnvironment) {
-        _uiState.update { state ->
-            state.copy(lightingState = state.lightingState.copy(environment = env, selectedPreset = null))
-        }
-    }
-
-    fun setPresentationMode(mode: PresentationMode) {
-        _uiState.update { state ->
-            state.copy(lightingState = state.lightingState.copy(presentationMode = mode, selectedPreset = null))
-        }
-    }
-
-    fun applyLightingPreset(preset: LightingPreset) {
-        _uiState.update { state ->
-            state.copy(
-                lightingState = state.lightingState.copy(
-                    frontHeadlightsOn = preset.frontHeadlights,
-                    rearLightsOn = preset.rearLights,
-                    rearBeamOn = preset.rearBeam,
-                    ambientLightingOn = preset.ambient,
-                    intensity = preset.intensity,
-                    colorOption = preset.color,
-                    environment = preset.environment,
-                    presentationMode = preset.presentation,
-                    selectedPreset = preset
-                ),
-                vehicleStatus = state.vehicleStatus.copy(lightsActive = preset.frontHeadlights)
-            )
-        }
+    override fun onCleared() {
+        alertJob?.cancel()
+        super.onCleared()
     }
 }

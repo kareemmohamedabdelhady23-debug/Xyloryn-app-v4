@@ -1,82 +1,120 @@
 package com.xyloryn.owner.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import com.xyloryn.owner.model.XylorynThemeMode
+import com.xyloryn.owner.model.AppThemePalette
+import com.xyloryn.owner.model.ThemeAppearanceMode
 
-data class XylorynThemePalette(
-    val accent: Color,
-    val accentSoft: Color,
-    val surface: Color,
+@Immutable
+data class XylorynExtendedColors(
+    val isDark: Boolean,
     val background: Color,
-    val border: Color
+    val glassSurface: Color,
+    val glassElevated: Color,
+    val glassBorder: Color,
+    val accent: Color,
+    val accentGlow: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val subtleDivider: Color
 )
 
-val LocalXylorynPalette = staticCompositionLocalOf {
-    XylorynThemePalette(
-        accent = BloodRed,
-        accentSoft = DarkCrimson,
-        surface = CarbonBlack,
-        background = ObsidianBlack,
-        border = SubtleBorder
+val LocalXylorynColors = staticCompositionLocalOf {
+    XylorynExtendedColors(
+        isDark = false,
+        background = SoftWhiteBg,
+        glassSurface = LightGlassSurface,
+        glassElevated = PureWhiteSurface,
+        glassBorder = LightSubtleBorder,
+        accent = BloodRedPrimary,
+        accentGlow = BloodRedGlow,
+        textPrimary = LightTextPrimary,
+        textSecondary = LightTextSecondary,
+        subtleDivider = LightSubtleBorder
     )
 }
 
 @Composable
-fun XylorynTheme(
-    themeMode: XylorynThemeMode = XylorynThemeMode.OBSIDIAN,
+fun XylorynOwnerTheme(
+    palette: AppThemePalette = AppThemePalette.ORIGINAL_XYLORYN,
+    appearanceMode: ThemeAppearanceMode = ThemeAppearanceMode.LIGHT,
     content: @Composable () -> Unit
 ) {
-    val palette = when (themeMode) {
-        XylorynThemeMode.OBSIDIAN -> XylorynThemePalette(
-            accent = BloodRed,
-            accentSoft = DarkCrimson,
-            surface = CarbonBlack,
-            background = ObsidianBlack,
-            border = SubtleBorder
+    val isDark = when (appearanceMode) {
+        ThemeAppearanceMode.LIGHT -> false
+        ThemeAppearanceMode.DARK -> true
+        ThemeAppearanceMode.SYSTEM -> isSystemInDarkTheme()
+    }
+
+    val (accent, glow) = when (palette) {
+        AppThemePalette.ORIGINAL_XYLORYN -> BloodRedPrimary to BloodRedGlow
+        AppThemePalette.RED -> CrimsonRedPrimary to CrimsonRedGlow
+        AppThemePalette.BLUE -> SapphireBluePrimary to SapphireBlueGlow
+        AppThemePalette.GRAPHITE -> GraphitePrimary to GraphiteGlow
+        AppThemePalette.SILVER -> TitaniumSilverPrimary to TitaniumSilverGlow
+        AppThemePalette.EMERALD -> EmeraldPrimary to EmeraldGlow
+    }
+
+    val extended = if (isDark) {
+        XylorynExtendedColors(
+            isDark = true,
+            background = ObsidianDarkBg,
+            glassSurface = DarkGlassSurface,
+            glassElevated = ObsidianCardBg,
+            glassBorder = DarkGlassBorder,
+            accent = accent,
+            accentGlow = glow,
+            textPrimary = DarkTextPrimary,
+            textSecondary = DarkTextSecondary,
+            subtleDivider = Color(0x1FFFFFFF)
         )
-        XylorynThemeMode.BLOOD_RED -> XylorynThemePalette(
-            accent = Color(0xFFC4001D),
-            accentSoft = Color(0xFF700018),
-            surface = Color(0xFF1A1215),
-            background = Color(0xFF0A0607),
-            border = Color(0xFF3A1D23)
-        )
-        XylorynThemeMode.TITANIUM -> XylorynThemePalette(
-            accent = TitaniumSilver,
-            accentSoft = GunmetalGraphite,
-            surface = Color(0xFF181B20),
-            background = Color(0xFF090B0E),
-            border = Color(0xFF333942)
+    } else {
+        XylorynExtendedColors(
+            isDark = false,
+            background = SoftWhiteBg,
+            glassSurface = LightGlassSurface,
+            glassElevated = PureWhiteSurface,
+            glassBorder = LightSubtleBorder,
+            accent = accent,
+            accentGlow = glow,
+            textPrimary = LightTextPrimary,
+            textSecondary = LightTextSecondary,
+            subtleDivider = Color(0x140B0D12)
         )
     }
 
-    val colorScheme = darkColorScheme(
-        primary = palette.accent,
-        onPrimary = if (themeMode == XylorynThemeMode.TITANIUM) ObsidianBlack else TitaniumWhite,
-        primaryContainer = palette.accentSoft,
-        onPrimaryContainer = TitaniumWhite,
-        secondary = TitaniumSilver,
-        onSecondary = ObsidianBlack,
-        secondaryContainer = GunmetalGraphite,
-        onSecondaryContainer = TitaniumWhite,
-        tertiary = palette.accentSoft,
-        background = palette.background,
-        onBackground = TitaniumWhite,
-        surface = palette.surface,
-        onSurface = TitaniumWhite,
-        surfaceVariant = GunmetalGraphite,
-        onSurfaceVariant = TitaniumSilver,
-        outline = palette.border,
-        error = BloodRed,
-        onError = TitaniumWhite
-    )
+    val colorScheme = if (isDark) {
+        darkColorScheme(
+            primary = accent,
+            onPrimary = Color.White,
+            secondary = glow,
+            background = ObsidianDarkBg,
+            surface = ObsidianCardBg,
+            onBackground = DarkTextPrimary,
+            onSurface = DarkTextPrimary,
+            outline = DarkGlassBorder
+        )
+    } else {
+        lightColorScheme(
+            primary = accent,
+            onPrimary = Color.White,
+            secondary = glow,
+            background = SoftWhiteBg,
+            surface = PureWhiteSurface,
+            onBackground = LightTextPrimary,
+            onSurface = LightTextPrimary,
+            outline = LightSubtleBorder
+        )
+    }
 
-    CompositionLocalProvider(LocalXylorynPalette provides palette) {
+    CompositionLocalProvider(LocalXylorynColors provides extended) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = XylorynTypography,

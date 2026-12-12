@@ -1,8 +1,11 @@
 package com.xyloryn.owner.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,567 +19,422 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Sos
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.LocalGasStation
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xyloryn.owner.R
-import com.xyloryn.owner.model.AlertSeverity
+import com.xyloryn.owner.i18n.LocalStrings
+import com.xyloryn.owner.i18n.formatLocalizedNumber
 import com.xyloryn.owner.model.AppLanguage
-import com.xyloryn.owner.model.LightingEnvironment
-import com.xyloryn.owner.model.PresentationMode
-import com.xyloryn.owner.model.OwnerUiState
-import com.xyloryn.owner.model.QuickActionType
-import com.xyloryn.owner.model.VehicleAlert
-import com.xyloryn.owner.ui.components.EngineStartCard
-import com.xyloryn.owner.ui.components.QuickActionsBar
-import com.xyloryn.owner.ui.components.VehicleHeroShowcase
-import com.xyloryn.owner.ui.components.VehicleStatusGrid
-import com.xyloryn.owner.ui.components.XylorynWordmark
-import com.xyloryn.owner.ui.theme.AmberNotice
-import com.xyloryn.owner.ui.theme.BloodRed
-import com.xyloryn.owner.ui.theme.CarbonBlack
-import com.xyloryn.owner.ui.theme.DarkCrimson
-import com.xyloryn.owner.ui.theme.GunmetalGraphite
-import com.xyloryn.owner.ui.theme.LocalXylorynPalette
-import com.xyloryn.owner.ui.theme.SubtleBorder
-import com.xyloryn.owner.ui.theme.TitaniumSilver
-import com.xyloryn.owner.ui.theme.TitaniumWhite
-import java.util.Calendar
+import com.xyloryn.owner.model.Vehicle3DPart
+import com.xyloryn.owner.model.VehicleStatusData
+import com.xyloryn.owner.three_d.Xyloryn3DVehicleView
+import com.xyloryn.owner.ui.components.XylorynCompanyLogo
+import com.xyloryn.owner.ui.theme.LiquidGlassCard
+import com.xyloryn.owner.ui.theme.LiquidGlassPill
+import com.xyloryn.owner.ui.theme.LocalXylorynColors
 
 @Composable
 fun HomeScreen(
-    uiState: OwnerUiState,
-    onToggleEngineStart: () -> Unit,
-    onQuickAction: (QuickActionType) -> Unit,
-    onRefreshTelemetry: () -> Unit,
-    onOpenGarage: () -> Unit,
-    onOpenNotifications: () -> Unit,
-    onCloseNotifications: () -> Unit,
-    onSelectAlertSeverity: (AlertSeverity?) -> Unit,
-    onToggleDemoNotifications: (Boolean) -> Unit,
-    onClearAlerts: () -> Unit,
-    onOpenEmergency: () -> Unit,
-    onCloseEmergency: () -> Unit,
-    onTriggerEmergencyDemo: () -> Unit,
-    onOpenMaintenance: () -> Unit,
-    onOpenProfile: () -> Unit,
-    onToggleLanguage: () -> Unit,
-    onSelectPresentationMode: (PresentationMode) -> Unit,
-    onSelectLightingEnvironment: (LightingEnvironment) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val palette = LocalXylorynPalette.current
-    val unreadCount = uiState.alerts.count { it.isUnread }
-
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(palette.background)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 108.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        item {
-            HomeTopSection(
-                language = uiState.language,
-                unreadCount = unreadCount,
-                onOpenNotifications = onOpenNotifications,
-                onOpenEmergency = onOpenEmergency,
-                onOpenProfile = onOpenProfile,
-                onToggleLanguage = onToggleLanguage
-            )
-        }
-
-        item {
-            VehicleHeroShowcase(
-                isConnected = uiState.vehicleStatus.isConnected,
-                healthPercent = uiState.vehicleStatus.healthPercent,
-                lightsActive = uiState.vehicleStatus.lightsActive,
-                beaconActive = uiState.vehicleStatus.beaconActive,
-                lightingState = uiState.lightingState,
-                engineState = uiState.vehicleStatus.engineState,
-                onOpenGarage = onOpenGarage
-            )
-        }
-
-
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(PresentationMode.entries) { mode ->
-                    val active = mode == uiState.lightingState.presentationMode
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(if (active) palette.accent else palette.surface)
-                            .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(50))
-                            .clickable { onSelectPresentationMode(mode) }
-                            .padding(horizontal = 14.dp, vertical = 7.dp)
-                    ) {
-                        Text(
-                            text = stringResource(mode.labelRes),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TitaniumWhite
-                        )
-                    }
-                }
-                items(LightingEnvironment.entries) { env ->
-                    val active = env == uiState.lightingState.environment
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(if (active) GunmetalGraphite else palette.surface)
-                            .border(1.dp, if (active) TitaniumSilver else palette.border, RoundedCornerShape(50))
-                            .clickable { onSelectLightingEnvironment(env) }
-                            .padding(horizontal = 14.dp, vertical = 7.dp)
-                    ) {
-                        Text(
-                            text = stringResource(env.labelRes),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TitaniumWhite
-                        )
-                    }
-                }
-            }
-        }
-
-        // V3 Engine Start Experience (3-Rotor Wankel Rotary Simulation)
-        item {
-            EngineStartCard(
-                engineState = uiState.vehicleStatus.engineState,
-                targetRpm = uiState.vehicleStatus.rpm,
-                engineTempCelsius = uiState.vehicleStatus.engineTempCelsius,
-                onToggleEngineStart = onToggleEngineStart
-            )
-        }
-
-        item {
-            QuickActionsBar(
-                status = uiState.vehicleStatus,
-                confirmation = uiState.lastConfirmation,
-                onActionClick = onQuickAction
-            )
-        }
-
-        item {
-            VehicleStatusGrid(
-                telemetryState = uiState.telemetryState,
-                status = uiState.vehicleStatus,
-                onRefresh = onRefreshTelemetry
-            )
-        }
-
-        // Maintenance Reminder Card
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(palette.surface)
-                    .border(1.dp, palette.border, RoundedCornerShape(18.dp))
-                    .clickable(onClick = onOpenMaintenance)
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Build,
-                    contentDescription = null,
-                    tint = palette.accent,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.service_maintenance_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = TitaniumWhite
-                    )
-                    Text(
-                        text = stringResource(R.string.service_maintenance_sub),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                        color = TitaniumSilver
-                    )
-                }
-            }
-        }
-    }
-
-    if (uiState.showNotificationsSheet) {
-        NotificationCenterDialog(
-            alerts = uiState.alerts,
-            selectedSeverity = uiState.selectedAlertSeverity,
-            notificationsEnabled = uiState.demoNotificationsEnabled,
-            onSelectSeverity = onSelectAlertSeverity,
-            onToggleNotifications = onToggleDemoNotifications,
-            onClearAll = onClearAlerts,
-            onDismiss = onCloseNotifications
-        )
-    }
-
-    if (uiState.showEmergencySheet) {
-        EmergencyModeDialog(
-            dispatchedDemo = uiState.emergencyDispatchedDemo,
-            onDispatchDemo = onTriggerEmergencyDemo,
-            onDismiss = onCloseEmergency
-        )
-    }
-}
-
-@Composable
-private fun HomeTopSection(
+    status: VehicleStatusData,
     language: AppLanguage,
-    unreadCount: Int,
-    onOpenNotifications: () -> Unit,
-    onOpenEmergency: () -> Unit,
-    onOpenProfile: () -> Unit,
-    onToggleLanguage: () -> Unit
+    vehicleArrived: Boolean,
+    selectedPart: Vehicle3DPart,
+    cameraResetTrigger: Int,
+    onArrivalComplete: () -> Unit,
+    onPartTapped: (Vehicle3DPart) -> Unit,
+    onDismissPart: () -> Unit,
+    onResetCamera: () -> Unit,
+    onToggleLock: () -> Unit,
+    onToggleLights: () -> Unit,
+    contentPadding: PaddingValues
 ) {
-    val palette = LocalXylorynPalette.current
-    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-    val ownerFirstName = stringResource(R.string.owner_default_name)
-    val greeting = when {
-        hour < 12 -> stringResource(R.string.greeting_morning, ownerFirstName)
-        hour < 18 -> stringResource(R.string.greeting_afternoon, ownerFirstName)
-        else -> stringResource(R.string.greeting_evening, ownerFirstName)
-    }
+    val s = LocalStrings.current
+    val colors = LocalXylorynColors.current
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .statusBarsPadding()
+            .padding(bottom = contentPadding.calculateBottomPadding())
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // Header: Company Identity + Vehicle Model + Demo Badge
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            XylorynWordmark(emblemSize = 28.dp, fontSize = 15.sp)
-
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.weight(1f)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(DarkCrimson.copy(alpha = 0.45f))
-                        .border(1.dp, BloodRed.copy(alpha = 0.65f), CircleShape)
-                        .clickable(onClick = onOpenEmergency),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Sos,
-                        contentDescription = stringResource(R.string.emergency_mode_title),
-                        tint = TitaniumWhite,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(palette.surface)
-                        .border(1.dp, palette.border, RoundedCornerShape(50))
-                        .clickable(onClick = onToggleLanguage)
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) {
+                XylorynCompanyLogo(
+                    modifier = Modifier.size(44.dp),
+                    contentDescription = s.brandName
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
                     Text(
-                        text = if (language == AppLanguage.ENGLISH) "عربي" else "EN",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = TitaniumSilver
+                        text = s.homeGreeting,
+                        color = colors.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = s.vehicleModel,
+                        color = colors.textPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
 
-                Box(
+            LiquidGlassPill {
+                Text(
+                    text = s.demoBadge,
+                    color = colors.accent,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // 3D Interactive Showroom Viewport
+        LiquidGlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(370.dp),
+            contentPadding = 0.dp,
+            highlightAccent = true
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Xyloryn3DVehicleView(
+                    modifier = Modifier.fillMaxSize(),
+                    isDark = colors.isDark,
+                    accentColor = colors.accent,
+                    headlightsOn = status.headlightsOn,
+                    drlOn = status.drlOn,
+                    taillightsOn = status.taillightsOn,
+                    ambientOn = status.ambientOn,
+                    resetTrigger = cameraResetTrigger,
+                    onArrivalComplete = onArrivalComplete,
+                    onPartTapped = onPartTapped
+                )
+
+                // Top-left Arrival / Parked Status Pill
+                LiquidGlassPill(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(palette.surface)
-                        .border(1.dp, palette.border, CircleShape)
-                        .clickable(onClick = onOpenNotifications),
-                    contentAlignment = Alignment.Center
+                        .align(Alignment.TopStart)
+                        .padding(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Notifications,
-                        contentDescription = stringResource(R.string.notifications_title),
-                        tint = TitaniumWhite,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    if (unreadCount > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 6.dp, end = 7.dp)
                                 .size(7.dp)
                                 .clip(CircleShape)
-                                .background(BloodRed)
+                                .background(if (vehicleArrived) Color(0xFF10B981) else colors.accent)
+                        )
+                        Spacer(modifier = Modifier.width(7.dp))
+                        Text(
+                            text = if (vehicleArrived) s.vehicleParked else s.vehicleArriving,
+                            color = colors.textPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
 
-                // Kareem Avatar
+                // Top-right Reset View Pill
+                LiquidGlassPill(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp),
+                    onClick = onResetCamera
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = s.resetCamera,
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = s.resetCamera,
+                            color = colors.textPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                // Bottom-center Interaction Hint
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(GunmetalGraphite)
-                        .border(1.5.dp, palette.accent.copy(alpha = 0.85f), CircleShape)
-                        .clickable(onClick = onOpenProfile),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (language == AppLanguage.ARABIC) "ك" else "K",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = TitaniumWhite
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Text(
-            text = greeting,
-            style = MaterialTheme.typography.headlineMedium,
-            color = TitaniumWhite
-        )
-    }
-}
-
-@Composable
-private fun NotificationCenterDialog(
-    alerts: List<VehicleAlert>,
-    selectedSeverity: AlertSeverity?,
-    notificationsEnabled: Boolean,
-    onSelectSeverity: (AlertSeverity?) -> Unit,
-    onToggleNotifications: (Boolean) -> Unit,
-    onClearAll: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val filtered = if (selectedSeverity == null) alerts else alerts.filter { it.severity == selectedSeverity }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = CarbonBlack,
-        titleContentColor = TitaniumWhite,
-        textContentColor = TitaniumSilver,
-        title = {
-            Column {
-                Text(
-                    text = stringResource(R.string.notifications_title),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.notifications_subtitle),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TitaniumSilver.copy(alpha = 0.7f)
-                )
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.notifications_toggle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TitaniumWhite,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(
-                        checked = notificationsEnabled,
-                        onCheckedChange = onToggleNotifications,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = TitaniumWhite,
-                            checkedTrackColor = BloodRed,
-                            uncheckedThumbColor = TitaniumSilver,
-                            uncheckedTrackColor = GunmetalGraphite
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 10.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (colors.isDark) Color(0x990B0D12) else Color(0xBFFFFFFF)
                         )
-                    )
-                }
-
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item {
-                        val active = selectedSeverity == null
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(if (active) BloodRed else GunmetalGraphite)
-                                .clickable { onSelectSeverity(null) }
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.notif_filter_all),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TitaniumWhite
-                            )
-                        }
-                    }
-                    items(AlertSeverity.entries) { sev ->
-                        val active = sev == selectedSeverity
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(if (active) BloodRed else GunmetalGraphite)
-                                .clickable { onSelectSeverity(sev) }
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = stringResource(sev.labelRes),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TitaniumWhite
-                            )
-                        }
-                    }
-                }
-
-                if (filtered.isEmpty()) {
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                ) {
                     Text(
-                        text = stringResource(R.string.notifications_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(vertical = 8.dp)
+                        text = s.tapCarHint,
+                        color = colors.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
                     )
-                } else {
-                    filtered.take(6).forEachIndexed { idx, alert ->
-                        Column {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = stringResource(alert.severity.labelRes),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = when (alert.severity) {
-                                        AlertSeverity.PRIORITY -> BloodRed
-                                        AlertSeverity.ADVISORY -> AmberNotice
-                                        AlertSeverity.INFO -> TitaniumSilver
-                                    }
-                                )
-                                Text(
-                                    text = alert.timestampLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TitaniumSilver.copy(alpha = 0.65f)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = stringResource(alert.messageRes),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TitaniumWhite
-                            )
-                        }
-                        if (idx < filtered.take(6).lastIndex) {
-                            HorizontalDivider(color = SubtleBorder)
-                        }
-                    }
                 }
-            }
-        },
-        dismissButton = {
-            if (alerts.isNotEmpty()) {
-                TextButton(onClick = onClearAll) {
-                    Text(text = stringResource(R.string.clear_all), color = TitaniumSilver)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = stringResource(R.string.close),
-                    color = BloodRed,
-                    fontWeight = FontWeight.SemiBold
-                )
             }
         }
-    )
-}
 
-@Composable
-private fun EmergencyModeDialog(
-    dispatchedDemo: Boolean,
-    onDispatchDemo: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = CarbonBlack,
-        titleContentColor = TitaniumWhite,
-        textContentColor = TitaniumSilver,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        // Interactive 3D Part Inspector Card
+        AnimatedVisibility(
+            visible = selectedPart != Vehicle3DPart.NONE,
+            enter = fadeIn() + slideInVertically { it / 3 },
+            exit = fadeOut() + slideOutVertically { it / 3 }
+        ) {
+            val (partTitle, partBody) = when (selectedPart) {
+                Vehicle3DPart.HEADLIGHTS -> s.partHeadlightsTitle to s.partHeadlightsBody
+                Vehicle3DPart.WHEELS -> s.partWheelsTitle to s.partWheelsBody
+                Vehicle3DPart.REAR -> s.partRearTitle to s.partRearBody
+                Vehicle3DPart.ENGINE -> s.partEngineTitle to s.partEngineBody
+                Vehicle3DPart.DOORS -> s.partDoorsTitle to s.partDoorsBody
+                Vehicle3DPart.NONE -> "" to ""
+            }
+            LiquidGlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                highlightAccent = true,
+                contentPadding = 14.dp
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = partTitle,
+                            color = colors.accent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        IconButton(
+                            onClick = onDismissPart,
+                            modifier = Modifier.size(26.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = s.closeLabel,
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = partBody,
+                        color = colors.textPrimary,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
+        }
+
+        // Quick Ownership Actions (Lock/Unlock + All Lights)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val isLocked = status.doorsLocked
+            Button(
+                onClick = onToggleLock,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isLocked) colors.accent else colors.glassElevated,
+                    contentColor = if (isLocked) Color.White else colors.textPrimary
+                )
+            ) {
                 Icon(
-                    imageVector = Icons.Rounded.Sos,
+                    imageVector = if (isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
                     contentDescription = null,
-                    tint = BloodRed,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.emergency_mode_title),
-                    style = MaterialTheme.typography.titleMedium
+                    text = if (isLocked) s.unlockAction else s.lockAction,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.emergency_mode_sub),
-                    style = MaterialTheme.typography.bodyMedium
+
+            val lightsActive = status.headlightsOn || status.taillightsOn
+            Button(
+                onClick = onToggleLights,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (lightsActive) colors.accent.copy(alpha = 0.16f) else colors.glassElevated,
+                    contentColor = if (lightsActive) colors.accent else colors.textPrimary
                 )
-                Text(
-                    text = "${stringResource(R.string.spec_vin_label)}: ${stringResource(R.string.spec_vin_val)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TitaniumWhite
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Lightbulb,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
                 )
-                if (dispatchedDemo) {
-                    Text(
-                        text = stringResource(R.string.emergency_sos_sent),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TitaniumWhite
-                    )
-                } else {
-                    Button(
-                        onClick = onDispatchDemo,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = BloodRed,
-                            contentColor = TitaniumWhite
-                        ),
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(text = stringResource(R.string.emergency_call_sos))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.close), color = TitaniumSilver)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = s.lightsAction,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
-    )
+
+        // Compact Status Summary (Fuel, Battery, Lock & Lighting States)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LiquidGlassCard(
+                modifier = Modifier.weight(1f),
+                contentPadding = 14.dp
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocalGasStation,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = s.fuelLabel,
+                            color = colors.textSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Text(
+                        text = "${formatLocalizedNumber(status.fuelPercent, language)}%",
+                        color = colors.textPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${formatLocalizedNumber(status.rangeKm, language)} ${s.rangeUnitKm}",
+                        color = colors.textSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+
+            LiquidGlassCard(
+                modifier = Modifier.weight(1f),
+                contentPadding = 14.dp
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.BatteryChargingFull,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = s.batteryLabel,
+                            color = colors.textSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Text(
+                        text = "${formatLocalizedNumber(status.batteryPercent, language)}%",
+                        color = colors.textPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = status.batteryVoltage,
+                        color = colors.textSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+
+        // Security & Lighting State Readout
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = 14.dp
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (status.doorsLocked) s.lockedLabel else s.unlockedLabel,
+                    color = colors.textPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = if (status.headlightsOn || status.taillightsOn) s.lightsOnLabel else s.lightsOffLabel,
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        Text(
+            text = s.demoDisclaimer,
+            color = colors.textSecondary,
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+    }
 }
